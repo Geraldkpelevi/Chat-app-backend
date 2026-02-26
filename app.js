@@ -6,7 +6,7 @@ const createConnection = require("./configs/mongooseConnection");
 const authRoute = require("./routes/authRoute");
 const userRoute = require("./routes/userRoute");
 const messageRouter = require("./routes/messageRoute");
-
+var onlineUsers = [];
 const app = express();
 
 app.use(cors());
@@ -31,14 +31,24 @@ socket_server.on("connection", (socket) => {
 
   socket.on("join", (id) => {
     socket.join(id);
+    socket_server.emit("online", onlineUsers);
+    onlineUsers.push(id);
+    console.log(onlineUsers);
   });
 
   socket.on("send-message", (data) => {
-    
     socket_server
       .to(data.userIds[0])
       .to(data.userIds[1])
       .emit("received-message", data);
+
+    socket_server.to(data.userIds[0]).emit("message-delivered", data);
+  });
+
+  socket.on("message-read", (data) => {
+    socket_server
+      .to(data.userIds[0])
+      .emit("message-read-confirm", data);
   });
 });
 
